@@ -1,0 +1,20 @@
+gradle.beforeProject { project ->
+    project.plugins.withId('com.android.application') {
+        if (project.path != ':app') return
+        def role = System.getenv('MIN_BACKUP_QA_ROLE')
+        if (!(role in ['source', 'target'])) throw new GradleException('MIN_BACKUP_QA_ROLE')
+        def key = project.rootProject.file(".research/library-backup/qa-${role}.p12")
+        if (!key.isFile()) throw new GradleException("Missing test key: ${key}")
+        def android = project.android
+        def qa = android.signingConfigs.create('libraryBackupQa') {
+            storeFile = key
+            storePassword = 'backup-qa'
+            keyAlias = 'backup-qa'
+            keyPassword = 'backup-qa'
+        }
+        android.buildTypes.debug.applicationIdSuffix = ".backupqa.${role}"
+        android.buildTypes.debug.signingConfig = qa
+        android.sourceSets.debug.java.srcDir(project.rootProject.file('tests/library-backup'))
+        android.sourceSets.debug.manifest.srcFile(project.rootProject.file('tests/library-backup/AndroidManifest.xml'))
+    }
+}

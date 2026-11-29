@@ -86,9 +86,12 @@ public final class ImportedDocumentStore {
         try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=input.read(buf))!=-1){canceled(check);if(n==0)continue;total+=n;if(total>limit)throw new IOException("문서 크기 제한을 초과했습니다.");out.write(buf,0,n);digest.update(buf,0,n);}canceled(check);out.getFD().sync();}
         if(total==0)throw new IOException("빈 문서는 보관할 수 없습니다.");return total;
     }
-    private static void writeMetadata(File file,Entry entry) throws IOException {
+    private static void writeMetadata(OutputStream output,Entry entry) throws IOException {
         Properties p=new Properties();p.setProperty("format","MIN_VIEWER_DOCUMENT");p.setProperty("version","1");p.setProperty("name",entry.name);p.setProperty("sha256",entry.sha256);p.setProperty("bytes",Long.toString(entry.bytes));if(entry.noteId!=null)p.setProperty("noteId",entry.noteId);
-        try(FileOutputStream out=new FileOutputStream(file)){p.store(out,null);out.getFD().sync();}
+        p.store(output,null);
+    }
+    private static void writeMetadata(File file,Entry entry) throws IOException {
+        try(FileOutputStream out=new FileOutputStream(file)){writeMetadata(out,entry);out.getFD().sync();}
     }
     private Entry read(File dir) throws IOException {
         String id=dir.getName();directory(id);Properties p=new Properties();
@@ -146,10 +149,30 @@ public final class ImportedDocumentStore {
         }
     }}
     public void discard(Prepared prepared) throws IOException {synchronized(LOCK){discardStage(prepared.stage);}}
-    public void backup(String id,OutputStream output,BooleanSupplier check) throws IOException {synchronized(LOCK){
-        File dir=directory(id);Entry entry=read(dir);if(entry.noteId!=null)throw new IOException("필기가 연결된 문서는 필기 백업을 사용해 주세요.");MessageDigest hash=digest();try(InputStream in=new FileInputStream(new File(dir,"source"))){byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1){canceled(check);hash.update(buf,0,n);}}
-        if(!hex(hash.digest()).equals(entry.sha256))throw new IOException("보관 문서가 변경됐습니다.");
-        try(ZipOutputStream zip=new ZipOutputStream(output)) {for(String n:Arrays.asList("metadata.properties","source")){zip.putNextEntry(new ZipEntry(n));try(InputStream in=new FileInputStream(new File(dir,n))){byte[] buf=new byte[65536];int read;while((read=in.read(buf))!=-1){canceled(check);zip.write(buf,0,read);}}zip.closeEntry();}}
+    public void backup(String id,OutputStream output,BooleanSupplier check) throws IOException {
+        backup(id, output, check, false);
+    }
+    void backupForLibrary(String id,OutputStream output,BooleanSupplier check) throws IOException {
+        backup(id, output, check, true);
+    }
+    private void backup(String id,OutputStream output,BooleanSupplier check,boolean library) throws IOException {synchronized(LOCK){
+        File dir=directory(id);
+        Entry entry=read(dir);
+        if(!library && entry.noteId!=null)throw new IOException("필기가 연결된 문서는 필기 백업을 사용해 주세요.");
+        MessageDigest hash=digest();
+        try(ZipOutputStream zip=new ZipOutputStream(output)) {
+            zip.putNextEntry(new ZipEntry("metadata.properties"));
+            writeMetadata(zip,new Entry(entry.id,entry.name,entry.sha256,entry.bytes));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("source"));
+            try(InputStream in=new FileInputStream(new File(dir,"source"))){
+                byte[] buf=new byte[65536];
+                int n;
+                while((n=in.read(buf))!=-1){canceled(check);hash.update(buf,0,n);zip.write(buf,0,n);}
+            }
+            if(!hex(hash.digest()).equals(entry.sha256))throw new IOException("보관 문서가 변경됐습니다.");
+            zip.closeEntry();
+        }
     }}
     public Entry restore(InputStream input,BooleanSupplier check) throws IOException {synchronized(LOCK){
         Stage staged=newStage();File stage=staged.directory;String id=stage.getName().substring(".pending-".length());

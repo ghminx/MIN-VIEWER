@@ -18,6 +18,7 @@ public final class BackupType {
         input.reset();
         if (entry == null || entry.isDirectory()) throw new IOException("백업 형식을 확인할 수 없습니다.");
         String name = entry.getName();
+        if (name.equals("library-version")) return "library-version";
         if (name.equals("metadata.properties") || name.equals("source")) return "metadata.properties";
         if (name.equals("manifest.json") || name.equals("original.pdf") || name.equals("note.json") ||
                 name.equals("source.pptx") || name.equals("source.docx") || name.equals("source.hwp") || name.equals("source.hwpx")) return "manifest.json";

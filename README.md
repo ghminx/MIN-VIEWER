@@ -99,11 +99,21 @@ DOC·XLS·PPT는 우선 지원 대상이 아니며, 충분한 실문서 호환�
 
 프로젝트는 Gradle을 사용함. Android SDK와 JDK 외에도 수정된 한글 엔진 및 LibreOfficeKit ARM64 산출물을 별도로 준비해야 함. 개발 도구와 엔진 바이너리는 저장소에 포함하지 않으므로, 저장소를 내려받은 직후에는 빌드가 완료되지 않음.
 
-엔진 준비, 패치 적용 및 디버그 APK 빌드 절차는 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
+새로 클론한 작업 폴더에서 기존 검증 빌드를 이어가려면 아래 엔진 파일 3개를 같은 상대 경로에 복사함. 복사본은 작업 폴더 밖에 따로 보관할 수 있음. 파일이 없으면 저장소의 패치로 다시 빌드하고 `engine-inputs.properties`에 기록된 SHA-256을 확인함.
+
+- `.research/rhwp-patched/rhwp.js`
+- `.research/rhwp-patched/rhwp_bg.wasm`
+- `.research/office-alternatives/libreoffice-built-arm64-unsigned.apk`
+
+JDK와 Android SDK 플랫폼 35를 준비한 뒤 아래 명령을 사용함. 일반 디버그는 `assembleDebug`, 개인용 AI 시험 앱은 `assembleAiTrial`로 빌드함. 엔진 재빌드와 SDK 설정은 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
 
 ```powershell
-.\gradlew.bat assembleDebug
+.\gradlew.bat :app:checkEngineAssets
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleAiTrial
 ```
+
+개발 빌드에는 공개 배포 서명 키가 필요하지 않음. 기존 설치를 덮어쓰려면 해당 앱과 같은 서명이 필요함. 서명 키를 바꾸는 경우 전체 ZIP을 별도로 저장한 뒤 새 앱에 복원할 수 있음. [프로젝트 설계](docs/DESIGN.md)
 
 ## 프로젝트 문서
 

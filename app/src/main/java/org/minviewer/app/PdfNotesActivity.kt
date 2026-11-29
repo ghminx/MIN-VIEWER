@@ -16,7 +16,7 @@ import java.io.File
 
 class PdfNotesActivity : Activity() {
     companion object {
-        private val outputName = Regex("note-(backup-[0-9a-f-]{36}\\.zip|export-[0-9a-f-]{36}\\.pdf)")
+        private val outputName = Regex("note-(backup-[0-9a-f-]{36}\\.zip|export-[0-9a-f-]{36}\\.pdf)|library-backup-[0-9a-f-]{36}\\.zip")
     }
     private val store by lazy { PdfInkStore(File(filesDir, "pdf-notes")) }
     private lateinit var status: TextView
@@ -106,7 +106,10 @@ class PdfNotesActivity : Activity() {
             background=android.graphics.drawable.LayerDrawable(arrayOf(ui.rounded(ui.surface,10,ui.line),background))
             if(label=="사본·필기 삭제")setTextColor(ui.danger)
         },LinearLayout.LayoutParams(-1,dp(48)).apply {bottomMargin=dp(8)})}
-        if(noteId==null)action("백업 복원"){pickBackup()}
+        if(noteId==null) {
+            action("전체 문서 백업"){prepareLibraryBackup()}
+            action("백업 복원"){pickBackup()}
+        }
         if(item!=null){
             if(item.error==null){action("문서 열기"){open(item)};action("PDF 내보내기"){preparePdf(item)};action("백업"){prepareBackup(item)}}
             action("사본·필기 삭제"){delete(item)}
@@ -154,6 +157,7 @@ class PdfNotesActivity : Activity() {
         val keep = session.pendingOutput
         val previous = session.message
         work("문서 불러오는 중") {
+            LibraryBackup(applicationContext).recover()
             val cleaned = storage.cleanup()
             val files = cache.listFiles() ?: throw IOException("임시 폴더를 읽을 수 없습니다.")
             val cacheCleaned = files.filter { it.name.matches(outputName) && it != keep }.map { it.delete() }.all { it }
@@ -208,6 +212,21 @@ class PdfNotesActivity : Activity() {
         }
     }
 
+    private fun prepareLibraryBackup() {
+        val current = session
+        val library = LibraryBackup(applicationContext)
+        work("전체 문서와 필기 백업 준비 중") {
+            val file = File(cacheDir, "library-backup-${java.util.UUID.randomUUID()}.zip")
+            try {
+                file.outputStream().use { library.backup(it) { current.canceled || current.abandoned } }
+                Result("전체 백업을 저장할 위치를 선택해 주세요", file, "MIN-VIEWER-전체백업.zip")
+            } catch (error: Exception) {
+                file.delete()
+                throw error
+            }
+        }
+    }
+
     private fun pickBackup() {
         session.pickerOpen = true
         render()
@@ -245,7 +264,12 @@ class PdfNotesActivity : Activity() {
             work("백업 검사·복원 중") {
                 val input = resolver.openInputStream(uri) ?: throw IOException("백업 파일을 읽을 수 없습니다.")
                 input.buffered().use { backup ->
-                    if (BackupType.detect(backup) == "metadata.properties") {
+                    val type = BackupType.detect(backup)
+                    if (type == "library-version") {
+                        val library = LibraryBackup(applicationContext)
+                        val count = library.restore(backup) { current.canceled || current.abandoned }
+                        Result("전체 복원 완료: ${count}개")
+                    } else if (type == "metadata.properties") {
                         val restored = ImportedDocumentStore(File(filesDir, "imported-documents"))
                             .restore(backup) { current.canceled || current.abandoned }
                         RecentDocuments(applicationContext).add(Uri.parse("content://$packageName.imports/${restored.id}"), restored.name)

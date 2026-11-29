@@ -51,6 +51,7 @@ class HomeScreen(
         showDocuments()
         PdfInkStore.io.execute {
             try {
+                LibraryBackup(activity).recover()
                 val cleanupError=try {WordSnapshot.cleanup(activity.cacheDir);null}
                     catch(error:java.io.IOException) {"임시 문서 정리 오류: ${error.message}"}
                 val loaded=store.all()
