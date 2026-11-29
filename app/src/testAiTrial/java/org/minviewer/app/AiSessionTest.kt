@@ -4,6 +4,50 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiSessionTest {
+    @Test fun reopeningOnAnotherPageLoadsCurrentTextAndRejectsOldResult() {
+        val engine = ManualEngine()
+        val session = AiSession(engine)
+        session.show(AiSource(0, "첫 페이지", true))
+        session.run()
+        session.hide()
+        session.openForPage(1) { receive -> receive(Result.success(AiSource(1, "두 번째 페이지"))) }
+        engine.complete(Result.success("이전 페이지 결과"))
+        assertEquals(AiSource(1, "두 번째 페이지"), session.state.source)
+        assertEquals("", session.state.result)
+        assertNull(session.selectedSource)
+        session.run()
+        assertEquals("두 번째 페이지", engine.request!!.source.text)
+    }
+
+    @Test fun reopeningOnSamePageKeepsSelectionAndResult() {
+        val engine = ManualEngine()
+        val session = AiSession(engine)
+        val selected = AiSource(1, "선택한 문장", true)
+        session.show(selected)
+        session.run()
+        engine.complete(Result.success("이전 결과"))
+        session.hide()
+        session.openForPage(1) { fail("같은 페이지는 다시 읽지 않음") }
+        assertEquals(selected, session.state.source)
+        assertEquals("이전 결과", session.state.result)
+    }
+    @Test fun languageMismatchWaitsForManualRetryAndChangesInstructionsWithoutChangingSource() {
+        val engine = ManualEngine()
+        val session = AiSession(engine)
+        val source = AiSource(2, "연결된 녹지가 바람길을 형성한다.", true)
+        session.show(source, AiTask.SUMMARY)
+        session.run()
+        val original = requireNotNull(engine.request)
+        engine.complete(Result.failure(AiLanguageMismatch()))
+        assertEquals(1, engine.calls.size)
+        assertEquals("", session.state.result)
+        session.retry()
+        val retry = requireNotNull(engine.request)
+        assertEquals(original.copy(languageRetry = true), retry)
+        assertNotEquals(AiPrompts.build(original), AiPrompts.build(retry))
+        engine.complete(Result.success("연결된 녹지가 바람길을 만듭니다."))
+        assertEquals("연결된 녹지가 바람길을 만듭니다.", session.state.result)
+    }
     @Test fun hidingAFailedFollowupKeepsItsManualRetryContext() {
         val engine=ManualEngine();val session=AiSession(engine)
         session.show(AiSource(0,"원문"),AiTask.TRANSLATE)

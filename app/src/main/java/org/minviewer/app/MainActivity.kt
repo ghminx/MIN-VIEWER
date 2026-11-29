@@ -204,7 +204,7 @@ class MainActivity : Activity() {
                     AiSource(source.getInt("page"),source.getString("text"))
                 })
             }
-        },{page->showPage(page)},{listVisible=false;listPanel.visibility=View.GONE;updateLayout()},lastNonConfigurationInstance)
+        },{page->showPage(page)},{listVisible=false;listPanel.visibility=View.GONE;updateLayout()},lastNonConfigurationInstance,currentPage={pageIndex})
         container.addView(documentAi!!.view, LinearLayout.LayoutParams(-1, 0, 1f))
         home = HomeScreen(this, recent, { pickDocument() }, { noteId -> startActivityForResult(Intent(this, PdfNotesActivity::class.java).putExtra("note_id",noteId), 4) }, { id -> startActivityForResult(Intent(this, ImportedDocumentManageActivity::class.java).putExtra("import_id",id),4) }) { item ->
             openingRecent = true

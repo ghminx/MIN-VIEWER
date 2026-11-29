@@ -1,13 +1,14 @@
 package org.minviewer.app
 
 enum class AiTask(val label: String) { SUMMARY("요약"), EXPLAIN("설명"), TRANSLATE("번역"), QUESTION("질문") }
-data class AiRequest(val source: AiSource, val task: AiTask, val language: String = "영어", val question: String = "", val previousAnswer: String = "")
+data class AiRequest(val source: AiSource, val task: AiTask, val language: String = "영어", val question: String = "", val previousAnswer: String = "", val languageRetry: Boolean = false)
 interface AiEngine {
     fun start(request: AiRequest, receive: (Result<String>) -> Unit): () -> Unit
     fun close()
     fun prepare(receive: (Result<Unit>) -> Unit): () -> Unit
 }
 class AiPreparationRequired : java.io.IOException("AI 모델 준비가 필요합니다. 필요한 모델을 준비한 뒤 다시 실행해 주세요.")
+internal class AiLanguageMismatch : java.io.IOException("요청한 언어와 다른 응답이 생성되었습니다. 다시 요청해 주세요.")
 data class AiState(val open: Boolean = false, val source: AiSource? = null, val task: AiTask = AiTask.SUMMARY,
     val language: String = "영어", val busy: Boolean = false, val result: String = "", val error: String = "",
     val preparationRequired: Boolean = false, val preparing: Boolean = false,
@@ -23,6 +24,15 @@ class AiSession(private val engine: AiEngine) {
     private var cancelRequest: (() -> Unit)? = null
     private var retryRequest:AiRequest? = null
     private var generation = 0
+    @Synchronized fun openForPage(page: Int, load: ((Result<AiSource>) -> Unit) -> Unit) {
+        if (state.source?.page == page) {
+            reopen()
+        } else {
+            selectedSource = null
+            draft = ""
+            loadSource(load)
+        }
+    }
     @Synchronized fun loadSource(load:((Result<AiSource>)->Unit)->Unit) {
         cancel()
         val token=++generation
@@ -73,7 +83,8 @@ class AiSession(private val engine: AiEngine) {
             synchronized(this) {
                 if (token == generation) {
                     state = completed(outcome)
-                    if(state.error.isEmpty())retryRequest=null
+                    if (state.error.isEmpty()) retryRequest = null
+                    else if (outcome.exceptionOrNull() is AiLanguageMismatch) retryRequest = request.copy(languageRetry = true)
                     observer?.invoke()
                 }
             }

@@ -8,7 +8,7 @@ import android.view.View
 @Suppress("UNUSED_PARAMETER")
 class DocumentAi(activity: Activity, controls: ViewerControls, document: View,
     load: ((Result<AiSource>) -> Unit) -> Unit, go: (Int) -> Unit, beforeOpen: () -> Unit,
-    retained: Any? = null, viewportChanging: () -> Unit = {}) {
+    retained: Any? = null, viewportChanging: () -> Unit = {}, currentPage: () -> Int = { 0 }) {
     val view = document
     fun selected(text: String, page: Int, task: String) = Unit
     fun hide() = false

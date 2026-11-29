@@ -77,7 +77,11 @@ class NanoAiEngine : AiEngine {
         val candidate=await(client.generateContent(request)).candidates.firstOrNull()
         if(candidate?.finishReason==Candidate.FinishReason.MAX_TOKENS)
             throw IOException("출력 길이 한도에 도달했습니다. 미완성 결과는 표시하지 않았습니다. 더 짧은 범위를 선택해 주세요.")
-        return candidate?.text.orEmpty()
+        val result = candidate?.text.orEmpty()
+        if (AiOutputLanguage.hasMismatch(input, result)) {
+            throw AiLanguageMismatch()
+        }
+        return result
     }
 
     private fun <T> await(future: ListenableFuture<T>, seconds:Long=120): T {

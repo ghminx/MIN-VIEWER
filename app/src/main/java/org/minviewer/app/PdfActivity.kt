@@ -657,7 +657,7 @@ class PdfActivity : Activity() {
                 pageOverview?.dismiss();pageOverview=null
                 thumbnailAnimator?.let {it.removeAllListeners();it.cancel()}
                 thumbnailPanel?.let(contentRow::removeView);thumbnailPanel=null;thumbnailExpanded=false;layoutDocumentArea()
-            },(lastNonConfigurationInstance as? ViewerSession)?.ai,{aiViewportChanging=true})
+            },(lastNonConfigurationInstance as? ViewerSession)?.ai,{aiViewportChanging=true},{pageIndex})
             if(DocumentAi.enabled&&!isPreview)textSelection.onAi={text,page,task->documentAi?.selected(text,page,task)}
             addView(documentAi!!.view, LinearLayout.LayoutParams(-1, 0, 1f))
         })

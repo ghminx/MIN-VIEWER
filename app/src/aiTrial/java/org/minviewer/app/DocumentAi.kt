@@ -26,7 +26,8 @@ import android.text.style.TypefaceSpan
 /** 원문과 결과를 분리하는 로컬 AI 패널. 세션은 문서 수명에만 보관. */
 class DocumentAi(private val activity: Activity, controls: ViewerControls, private val document: View,
     private val load: ((Result<AiSource>) -> Unit) -> Unit, private val go: (Int) -> Unit,
-    private val beforeOpen: () -> Unit, retained: Any? = null, private val viewportChanging: () -> Unit = {}) {
+    private val beforeOpen: () -> Unit, retained: Any? = null, private val viewportChanging: () -> Unit = {},
+    private val currentPage: () -> Int = { 0 }) {
     companion object { const val enabled = true }
     private val ui = UiStyle(activity)
     private var session = retained as? AiSession ?: AiSession(NanoAiEngine())
@@ -60,7 +61,7 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
     private val entry = controls.addAiAction {
         if(session.state.open)hide() else {
             beforeOpen()
-            if(session.state.source == null)loadCurrent()else session.reopen()
+            session.openForPage(currentPage(), load)
         }
     }
 
