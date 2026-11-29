@@ -105,9 +105,11 @@ DOC·XLS·PPT는 우선 지원 대상이 아니며, 충분한 실문서 호환�
 - `.research/rhwp-patched/rhwp_bg.wasm`
 - `.research/office-alternatives/libreoffice-built-arm64-unsigned.apk`
 
-JDK와 Android SDK 플랫폼 35를 준비한 뒤 아래 명령을 사용함. 일반 디버그는 `assembleDebug`, 개인용 AI 시험 앱은 `assembleAiTrial`로 빌드함. 엔진 재빌드와 SDK 설정은 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
+JDK, Android SDK 플랫폼 35와 빌드 도구 35.0.0, Node.js와 npm을 준비함. 아래 명령으로 한글 엔진의 라이선스와 의존성 고지를 준비함. 일반 디버그는 `assembleDebug`, 개인용 AI 시험 앱은 `assembleAiTrial`로 빌드함. 엔진 재빌드와 SDK 설정은 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
 
 ```powershell
+npm.cmd install --prefix .research/engine-poc --ignore-scripts --no-audit --no-fund @rhwp/core@0.9.0
+Copy-Item .research/engine-poc/node_modules/@rhwp/core/LICENSE .research/rhwp-patched/LICENSE
 .\gradlew.bat :app:checkEngineAssets
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:assembleAiTrial
