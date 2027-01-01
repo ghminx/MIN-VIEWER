@@ -5,9 +5,9 @@
 - 2026-11-18 승인된 [UI 시안](mockups/ai-assistant.md)을 기준으로 구현함.
 - AI 진입은 별 모양 아이콘만 사용하며 접근성 이름은 `AI 도우미`로 제공함.
 - 현재 페이지와 선택한 글 각각의 요약·설명·번역을 연결함. PDF·Word의 공통 PDF 경로와 HWP·HWPX 원본 읽기를 대상으로 함. PPT 텍스트 선택·전체 문서·이미지 입력·장문 분할은 활성화하지 않음.
-- `aiTrial` 빌드만 Google ML Kit GenAI 의존성과 UI를 포함함. 패키지 접미사 `.aitrial`을 사용해 기존 앱 데이터와 분리함.
+- `full`과 `aiTrial`에 Google ML Kit GenAI 의존성과 UI를 포함함. 시험판은 패키지 접미사 `.aitrial`을 사용해 기존 앱 데이터와 분리함.
 - `debug`·`release`는 AI 미포함 경로를 사용함. 버전 1.1.4와 공개 APK를 유지하며 AI 시험 APK는 로컬에만 생성·설치함.
-- 개인 시험도 Google API 약관 적용 대상임. 공개 배포 허용 여부를 이번 구현으로 확정하지 않음.
+- 전체 기능판은 성인용임. [Google API 약관](https://developers.google.com/terms) 및 [ML Kit GenAI 추가 약관](https://developers.google.com/ml-kit/genai-terms)이 적용됨. 미성년자 대상 서비스 및 임상 진료·의료 조언에 사용하지 않음.
 
 ## 창 크기별 배치
 
@@ -100,3 +100,24 @@
 - 축약형 배치에서는 추가 질문 입력을 결과 스크롤 안에 배치함. 충분한 창에서는 기존 고정 질문 입력을 유지함. 창 크기 변경으로 축약 여부가 바뀌면 제어부도 갱신함.
 - AI 단위 시험 26개·AI 미포함 Debug 5개·Node 30개·보관 Java 시험 4개 실행·웹 스트레스 16개 및 기존 시안 10개 조합을 통과함. Android Lint는 오류 0개·경고 114개임.
 - 이번 변경의 실제 Android 재생성·큰 글자·키보드·클립보드와 AICore 내부 캐시 정리 결과는 미검증임. 새 Gemini Nano 출력은 생성하지 않음.
+
+## 전체 기능판과 AI 시험판의 Markdown·TXT 읽기
+
+- MD·Markdown은 1 MiB까지, TXT는 4 MiB까지 지원함. UTF-8, BOM이 있는 UTF-16, UTF-8 해석 실패 시 CP949 순으로 판별함
+- 더보기에서 Markdown과 원문 전환 및 본문 다크 모드 선택 가능함. 제목이 있으면 상단에 목차 버튼이 표시됨
+- 별 버튼으로 현재 화면의 글을 처리함. 본문을 길게 선택하면 요약·설명·번역 버튼이 표시됨
+- 외부 링크 이동과 이미지 다운로드, HTML 실행은 허용하지 않음. 체크박스는 읽기 전용임
+- 텍스트 뷰어 번들에 markdown-it 14.1.1과 highlight.js 11.11.1의 공통 언어 모음을 포함함. 라이선스는 더보기의 오픈소스 고지에 수록함
+- 번들 재생성 및 Chrome 시험 명령은 저장소 루트 기준임
+
+~~~powershell
+npm install --prefix .research/text --ignore-scripts markdown-it@14.1.1 highlight.js@11.11.1 esbuild@0.25.12 playwright-core@1.56.1
+node tools/build-text.cjs
+node tests/text-reader.mjs
+~~~
+
+## 전체 기능 빌드 v1.1.4-full
+
+- assembleFull은 정식 패키지 org.minviewer.app과 release 설정을 사용함. AI·MD·TXT를 포함하고 시험 전용 Activity와 디버그 소스는 제외함
+- 기존 정식판과 동일한 키로 서명한 뒤 개인 휴대폰에 설치함. 버전 1.1.4(13)를 유지함. 기존 v1.1.4와 별도 태그로 배포함
+- 기존 AI 미포함 APK로 다시 덮어쓰면 전체 기능 빌드에서 추가된 기능을 사용할 수 없음

@@ -558,6 +558,8 @@ class MainActivity : Activity() {
                 }
                 val mimeType = requestMimeType ?: contentResolver.getType(uri)
                 val extensionFromMime = when (mimeType?.lowercase()) {
+                    "text/markdown", "text/x-markdown" -> if (DocumentAi.enabled) "md" else null
+                    "text/plain" -> if (DocumentAi.enabled) "txt" else null
                     "application/pdf" -> "pdf"
                     "text/csv", "text/comma-separated-values", "application/csv", "application/x-csv" -> "csv"
                     "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp" -> "hwp"
@@ -585,13 +587,16 @@ class MainActivity : Activity() {
                                 }
                             } else viewerControls.clearPreview()
                             val isOffice = extension in listOf("docx", "xlsx", "pptx")
-                            if (extension == "csv" && launchOffice) {
+                            val textFile = DocumentAi.enabled && extension in listOf("md", "markdown", "txt")
+                            if ((extension == "csv" || textFile) && launchOffice) {
                                 releaseBrowser()
                                 documentSource = null
                                 documentUri = null
-                                indicator.text = "CSV 보기"
+                                indicator.text = if (textFile) "텍스트 보기" else "CSV 보기"
+                                val reader = if (textFile) Intent().setClassName(this, "org.minviewer.app.TextActivity")
+                                    else Intent(this, CsvActivity::class.java)
                                 @Suppress("DEPRECATION")
-                                startActivityForResult(Intent(this, CsvActivity::class.java).setData(uri).putExtra("name", name)
+                                startActivityForResult(reader.setData(uri).putExtra("restore_y", saved?.y ?: 0).putExtra("name", name)
                                     .putExtra("restore_page", saved?.page ?: 0).putExtra("restore_encoding", saved?.mode ?: "")
                                     .putExtra("restore_zoom", saved?.zoom ?: 1f)
                                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), 2)

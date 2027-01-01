@@ -247,7 +247,7 @@ class ViewerControls(
 
     private fun showMenu(anchor:View) {
         val views=listOf("한쪽 보기","두쪽 보기","페이지 넘김","세로 스크롤","첫 페이지를 표지로 보기","연속 보기","전체 페이지 보기")
-        fun section(name:String)=when {name in listOf("한쪽 보기","두쪽 보기")->"페이지 배치";name in listOf("페이지 넘김","세로 스크롤")->"이동 방식";name in views||name in listOf("화면 맞춤","문자 인코딩","발표 모드")->"보기";name.contains("필기")||name=="읽기 모드"||name.contains("백업")->"필기·사본";else->"탐색"}
+        fun section(name:String)=when {name in listOf("한쪽 보기","두쪽 보기")->"페이지 배치";name in listOf("페이지 넘김","세로 스크롤")->"이동 방식";name in views||name in listOf("화면 맞춤","문자 인코딩","발표 모드","원문 보기","Markdown 보기","다크 모드","오픈소스 고지")->"보기";name.contains("필기")||name=="읽기 모드"||name.contains("백업")->"필기·사본";else->"탐색"}
         val available=menuItems+listOfNotNull(onFit?.let {"화면 맞춤" to it})
         val actions=menuOrder?.map {name->name to available.firstOrNull {it.first==name}?.second} ?: available
         val body=LinearLayout(activity).apply {orientation=VERTICAL;setPadding(ui.dp(6),ui.dp(6),ui.dp(6),ui.dp(6))}

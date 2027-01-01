@@ -27,7 +27,9 @@ import android.text.style.TypefaceSpan
 class DocumentAi(private val activity: Activity, controls: ViewerControls, private val document: View,
     private val load: ((Result<AiSource>) -> Unit) -> Unit, private val go: (Int) -> Unit,
     private val beforeOpen: () -> Unit, retained: Any? = null, private val viewportChanging: () -> Unit = {},
-    private val currentPage: () -> Int = { 0 }) {
+    private val currentPage: () -> Int = { 0 }, private val continuousText: Boolean = false) {
+    private val scopeName get() = if (continuousText) "현재 화면" else "현재 페이지"
+    private fun location(page: Int) = if (continuousText) "" else " · ${page+1}쪽"
     companion object { const val enabled = true }
     private val ui = UiStyle(activity)
     private var session = retained as? AiSession ?: AiSession(NanoAiEngine())
@@ -51,8 +53,13 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
     }
     val view: LinearLayout = object: LinearLayout(activity) {
         override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) {
-            super.onSizeChanged(w,h,oldw,oldh);layoutPanel()
-            if(panelMode().compact!=renderedCompact)post {if(alive)render()}
+            super.onSizeChanged(w,h,oldw,oldh)
+            // 키보드로 높이가 바뀔 때 입력창을 다시 만들면 포커스와 입력 세션이 사라짐
+            post {
+                if (!alive) return@post
+                layoutPanel()
+                if (panel.findFocus() !is EditText && panelMode().compact != renderedCompact) render()
+            }
         }
     }.apply {
         document.contentDescription="문서 영역"
@@ -139,8 +146,8 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
         header.addView(ui.button("AI 패널 닫기","닫기"){hide()},LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)))
         panel.addView(header)
         val scopeRow=LinearLayout(activity).apply {gravity=Gravity.CENTER_VERTICAL;setPadding(ui.dp(12),0,ui.dp(12),0)}
-        scopeRow.addView(ui.button((if(state.source?.selected==true)"선택한 글"else"현재 페이지")+(state.source?.let {" · ${it.page+1}쪽"}?:"")) {
-            val options=if(selectedSource==null)arrayOf("현재 페이지")else arrayOf("현재 페이지","선택한 글")
+        scopeRow.addView(ui.button((if(state.source?.selected==true)"선택한 글"else scopeName)+(state.source?.let {location(it.page)}?:"")) {
+            val options=if(selectedSource==null)arrayOf(scopeName)else arrayOf(scopeName,"선택한 글")
             AlertDialog.Builder(activity).setTitle("처리할 범위").setItems(options) {_,index->
                 if(index==0)loadCurrent()else session.show(selectedSource!!,state.task)
             }.show()
@@ -169,7 +176,7 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
         if(loading||(state.source==null&&state.error.isEmpty()))line("원문을 준비하고 있습니다…")
         else {
             state.source?.let {source->
-                if(state.result.isEmpty())body.addView(ui.label("텍스트 원문 미리보기 · ${source.page+1}쪽 · 총 ${source.text.length}자\n"+source.text.take(180),12f,color=ui.muted).apply {
+                if(state.result.isEmpty())body.addView(ui.label("텍스트 원문 미리보기${location(source.page)} · 총 ${source.text.length}자\n"+source.text.take(180),12f,color=ui.muted).apply {
                     id=R.id.ai_source
                     setPadding(ui.dp(12),ui.dp(10),ui.dp(12),ui.dp(10));background=ui.rounded(ui.background,8)
                 },LinearLayout.LayoutParams(-1,-2).apply {bottomMargin=ui.dp(14)})
@@ -195,7 +202,7 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
                 val result=AiResultText.format(state.result,literal=resultTask==AiTask.TRANSLATE)
                 val title=when(resultTask){AiTask.SUMMARY->"핵심 요약";AiTask.EXPLAIN->"쉽게 풀어보기";AiTask.TRANSLATE->"${state.language} 번역";AiTask.QUESTION->"질문에 대한 답변"}
                 body.addView(ui.label(title,21f,true).apply {setPadding(0,ui.dp(8),0,ui.dp(8))})
-                body.addView(ui.label((if(state.source!!.selected)"선택한 글"else"현재 페이지")+" · ${state.source.page+1}쪽",12f,color=ui.muted).apply {setPadding(0,0,0,ui.dp(24))})
+                body.addView(ui.label((if(state.source!!.selected)"선택한 글"else scopeName)+location(state.source.page),12f,color=ui.muted).apply {setPadding(0,0,0,ui.dp(24))})
                 val styled=SpannableString(result.text)
                 val semibold=activity.resources.getFont(R.font.pretendard_semibold)
                 result.headings.forEach {range->
@@ -214,7 +221,7 @@ class DocumentAi(private val activity: Activity, controls: ViewerControls, priva
                     (activity.getSystemService(Activity.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("AI 결과",result.text))
                     Toast.makeText(activity,"복사했습니다",Toast.LENGTH_SHORT).show()
                 },LinearLayout.LayoutParams(0,-2,1f).apply {marginEnd=ui.dp(8)})
-                resultActions.addView(ui.button("원문 ${state.source.page+1}쪽 보기"){hide();go(state.source.page)},LinearLayout.LayoutParams(0,-2,1f))
+                resultActions.addView(ui.button(if(continuousText) "원문 보기" else "원문 ${state.source.page+1}쪽 보기"){hide();go(state.source.page)},LinearLayout.LayoutParams(0,-2,1f))
                 body.addView(resultActions)
                 body.addView(ui.label("AI가 생성한 내용으로, 원문과 다를 수 있어요.",12f,color=ui.muted).apply {setLineSpacing(0f,1.5f);setPadding(0,0,0,ui.dp(16))})
             } else if(state.source!=null) {

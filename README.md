@@ -2,17 +2,19 @@
   <img src="design/min-viewer-icon.svg" width="88" alt="MIN VIEWER 아이콘">
   <h1>MIN VIEWER</h1>
   <p><b>여러 형식의 문서를 읽고 필기하는 Android 문서 뷰어</b></p>
-  <p>HWP · HWPX · Word · Excel · CSV · PowerPoint · PDF</p>
+  <p>HWP · HWPX · Word · Excel · CSV · PowerPoint · PDF · Markdown · TXT</p>
   <p><a href="#화면">화면 보기</a> · <a href="#사용-방법">사용 방법</a> · <a href="#주요-기능">주요 기능</a> · <a href="#개발과-빌드">개발과 빌드</a></p>
 </div>
 
 MIN VIEWER는 휴대폰과 태블릿에서 문서를 원본 페이지 형태로 읽고 필기하는 앱임. 기기의 파일을 선택하거나 다른 앱에서 전달받아 열 수 있음. PDF·한글·Word·PowerPoint에 필기하고, 원본을 보존한 채 필기 포함 PDF 사본과 편집 가능한 백업을 따로 저장할 수 있음.
 
-현재 버전은 **1.1.4**임. 문서 형식과 사용 환경에 따른 검증 범위는 [검증 상태와 알려진 제한](#검증-상태와-알려진-제한)을 참고함.
+전체 기능판은 **v1.1.4-full**임. Android 앱 버전은 1.1.4(13)로 기존 일반판과 같음. 문서 형식과 사용 환경에 따른 검증 범위는 [검증 상태와 알려진 제한](#검증-상태와-알려진-제한)을 참고함.
 
 ## 설치
 
-- [v1.1.4 APK 다운로드](https://github.com/ghminx/MIN-VIEWER/releases/tag/v1.1.4): Android 10 이상, ARM64 기기용임.
+- [전체 기능판 v1.1.4-full 다운로드](https://github.com/ghminx/MIN-VIEWER/releases/tag/v1.1.4-full) — 만 18세 이상 성인용임. Android 10 이상 ARM64 기기에서 사용하며 기존 일반판은 삭제하지 않고 APK를 직접 설치함. 기존 앱과 설치 번호가 같아 자동 업데이트 대상에서 제외될 수 있음.
+- [기기 내 AI](docs/AI_ASSISTANT.md)는 Google AICore와 지원 모델이 필요한 선택 기능임. 모델 준비에는 별도 다운로드가 필요할 수 있음. [Google ML Kit GenAI 추가 약관](https://developers.google.com/ml-kit/genai-terms)이 적용되며 임상 진료·의료 조언에 사용할 수 없음. AI가 지원되지 않는 기기에서도 문서 열람이 가능함.
+- [AI 미포함 기존 v1.1.4 APK 다운로드](https://github.com/ghminx/MIN-VIEWER/releases/tag/v1.1.4): Android 10 이상, ARM64 기기용임.
 - 다운로드한 APK를 기기에서 열어 설치함. 기존 공개 버전과 같은 키로 서명하며 덮어쓰기 업데이트를 지원함. 기본 개발 키로 서명한 디버그 앱은 서명이 다르므로 업데이트할 수 없음.
 - 앱 삭제 시 내부에 보관한 사본·필기·최근 기록도 삭제됨. 편집 가능한 필기는 문서 관리의 수동 백업으로 별도 보관할 수 있음.
 - PDF 검색과 암호 입력은 Android 15 이상에서 제공함. 기기와 문서별 추가 검증이 필요함.
@@ -37,6 +39,8 @@ MIN VIEWER는 휴대폰과 태블릿에서 문서를 원본 페이지 형태로 
 | **HWP · HWPX** | 한글 문서의 원본 페이지 보기 | 지원 |
 | **DOCX** | Word 문서의 페이지 보기 | 지원 |
 | **XLSX** | Excel 시트 보기와 시트 이동 | 제외 |
+| **MD·Markdown** | 제목·목차·표·체크박스·구문 강조·코드 복사·원문 전환, 최대 1 MiB | 제외 |
+| **TXT** | 일반 텍스트 읽기, 최대 4 MiB | 제외 |
 | **CSV** | 행·열 표 보기와 행 번호 이동 | 제외 |
 | **PPTX** | PowerPoint 슬라이드와 미리보기 목록 | 지원 |
 | **PDF** | PDF 페이지 보기 | 지원 |
@@ -85,7 +89,7 @@ DOC·XLS·PPT는 우선 지원 대상이 아니며, 충분한 실문서 호환�
 
 ## 검증 상태와 알려진 제한
 
-- 텍스트 선택·복사는 휴대폰의 지정 표본에서 확대·회전·두 단·지연 응답 및 클립보드 붙여넣기를 확인함. 한글의 중첩 표·구역 간 선택과 페이지 간 선택은 지원 범위에서 제외하며 구형 Android 및 모든 실문서의 읽기 순서는 추가 검증 대상임. 공개 APK에는 AI 기능이 포함되지 않음. 별도 로컬 AI 시험 빌드의 구현·검증 상태는 [기기 내 AI 읽기 도우미](docs/AI_ASSISTANT.md)를 따름.
+- 텍스트 선택·복사는 휴대폰의 지정 표본에서 확대·회전·두 단·지연 응답 및 클립보드 붙여넣기를 확인함. 한글의 중첩 표·구역 간 선택과 페이지 간 선택은 지원 범위에서 제외하며 구형 Android 및 모든 실문서의 읽기 순서는 추가 검증 대상임. 전체 기능판의 AI 구현·검증 상태는 [기기 내 AI 읽기 도우미](docs/AI_ASSISTANT.md)를 따름.
 - Android 에뮬레이터에서 형식별 문서 열기와 탐색·확대·오류 처리를 시험했으며, 일부 기능은 Galaxy Tab S10 Ultra에서도 시험함. 모든 실문서와 기기에서의 동일한 동작을 뜻하지 않음.
 - Galaxy Tab S10 Ultra(Android 16)와 API 35 에뮬레이터에서 필기 저장·복원, 올가미 편집, 보기·목록 전환과 확대 중심을 확인함. 실제 손으로 사용하는 S펜 필기감·손바닥 인식과 모든 장시간 부하 조건을 확인한 결과는 아님.
 - 암호 문서·구형 DOC/PPT·Excel·CSV는 새 필기 대상에서 제외함. 한글·Word·PowerPoint의 복잡한 표·수식·그림은 문서마다 변환·출력 결과를 확인해야 함.
@@ -105,7 +109,7 @@ DOC·XLS·PPT는 우선 지원 대상이 아니며, 충분한 실문서 호환�
 - `.research/rhwp-patched/rhwp_bg.wasm`
 - `.research/office-alternatives/libreoffice-built-arm64-unsigned.apk`
 
-JDK, Android SDK 플랫폼 35와 빌드 도구 35.0.0, Node.js와 npm을 준비함. 아래 명령으로 한글 엔진의 라이선스와 의존성 고지를 준비함. 일반 디버그는 `assembleDebug`, 개인용 AI 시험 앱은 `assembleAiTrial`로 빌드함. 엔진 재빌드와 SDK 설정은 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
+JDK, Android SDK 플랫폼 35와 빌드 도구 35.0.0, Node.js와 npm을 준비함. 아래 명령으로 한글 엔진의 라이선스와 의존성 고지를 준비함. 전체 기능판은 `assembleFull`로 빌드 후 별도 서명함. 일반 디버그는 `assembleDebug`, 개인용 AI 시험 앱은 `assembleAiTrial`로 빌드함. 엔진 재빌드와 SDK 설정은 [Android 빌드·시험 기록](docs/ANDROID_POC.md)을 참고함.
 
 ```powershell
 npm.cmd install --prefix .research/engine-poc --ignore-scripts --no-audit --no-fund @rhwp/core@0.9.0

@@ -26,6 +26,10 @@ android {
     }
     buildTypes {
         release { isMinifyEnabled = false }
+        create("full") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
         create("aiTrial") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".aitrial"
@@ -38,7 +42,12 @@ android {
     }
     sourceSets["debug"].java.srcDir("src/noAi/java")
     sourceSets["release"].java.srcDir("src/noAi/java")
-    sourceSets["aiTrial"].java.srcDir("src/debug/java")
+    sourceSets["full"].apply {
+        java.srcDir("src/aiTrial/java")
+        assets.srcDir("src/aiTrial/assets")
+        res.srcDir("src/aiTrial/res")
+    }
+    sourceSets["aiTrial"].java.srcDirs("src/debug/java", "src/fixtures/java")
     sourceSets["aiTrial"].manifest.srcFile("src/aiTrial/AndroidManifest.xml")
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/engine-assets"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/lok-assets"))
@@ -49,9 +58,11 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    add("aiTrialImplementation", "com.google.mlkit:genai-prompt:1.0.0-beta4")
-    // Prompt beta4의 다운로드 완료·취소 시 Job ABI 오류에 대한 공식 우회 버전.
-    add("aiTrialImplementation", "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    for (target in listOf("aiTrialImplementation", "fullImplementation")) {
+        add(target, "com.google.mlkit:genai-prompt:1.0.0-beta4")
+        // Prompt beta4의 다운로드 완료·취소 시 Job ABI 오류에 대한 공식 우회 버전.
+        add(target, "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    }
 }
 
 val rhwpDirectory = rootProject.file(".research/rhwp-patched")
