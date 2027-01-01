@@ -23,6 +23,15 @@ class DocumentLibraryView(activity: Activity, private val onOpen: () -> Unit,
     private var shown = documents
     private var query = ""
     private var filter = "전체"
+    private val formats = linkedMapOf(
+        "전체" to emptySet(), "PDF" to setOf("pdf"), "한글" to setOf("hwp","hwpx"),
+        "Word" to setOf("doc","docx"), "PPT" to setOf("ppt","pptx"), "Excel" to setOf("xls","xlsx","csv")
+    ).apply {
+        if (DocumentAi.enabled) {
+            put("MD", setOf("md","markdown"))
+            put("TXT", setOf("txt"))
+        }
+    }
     private var rows = false
     private var wide: Boolean? = null
     private lateinit var grid: GridView
@@ -38,7 +47,7 @@ class DocumentLibraryView(activity: Activity, private val onOpen: () -> Unit,
     fun saveState(state: Bundle) { state.putString("libraryQuery",query);state.putString("libraryFilter",filter);state.putBoolean("libraryRows",rows);state.putInt("libraryScroll",grid.firstVisiblePosition) }
     fun restoreState(state: Bundle?) {
         if(state==null)return
-        query=state.getString("libraryQuery").orEmpty();filter=state.getString("libraryFilter")?.takeIf{it in listOf("전체","PDF","한글","Word","PPT","Excel")}?:"전체";rows=state.getBoolean("libraryRows");scrollPosition=state.getInt("libraryScroll");build(wide==true)
+        query=state.getString("libraryQuery").orEmpty();filter=state.getString("libraryFilter")?.takeIf{it in formats}?:"전체";rows=state.getBoolean("libraryRows");scrollPosition=state.getInt("libraryScroll");build(wide==true)
     }
     override fun onSizeChanged(w: Int,h: Int,oldw: Int,oldh: Int) {
         super.onSizeChanged(w,h,oldw,oldh)
@@ -69,9 +78,19 @@ class DocumentLibraryView(activity: Activity, private val onOpen: () -> Unit,
         body.addView(heading)
         val tools=LinearLayout(context).apply {gravity=Gravity.CENTER_VERTICAL;setPadding(ui.dp(12),0,ui.dp(12),0)}
         val scroll=HorizontalScrollView(context).apply {isHorizontalScrollBarEnabled=false}
-        val filters=LinearLayout(context)
-        for(label in listOf("전체","PDF","한글","Word","PPT","Excel"))filters.addView(ui.button(label){filter=label;applyFilter()}.also{filterButtons.add(it)},LayoutParams(-2,ui.dp(48)))
-        scroll.addView(filters);tools.addView(scroll,LayoutParams(0,ui.dp(48),1f))
+        val filters=LinearLayout(context).apply { orientation=VERTICAL }
+        val config=resources.configuration
+        val columns=if (formats.size > 6 && config.screenWidthDp < 560 && config.screenHeightDp >= 480) 4 else formats.size
+        for (labels in formats.keys.chunked(columns)) {
+            val row=LinearLayout(context)
+            for (label in labels) {
+                val button=ui.button(label){filter=label;applyFilter()}
+                filterButtons.add(button)
+                row.addView(button,LayoutParams(if (columns==4) ui.dp(64) else -2,ui.dp(48)))
+            }
+            filters.addView(row)
+        }
+        scroll.addView(filters);tools.addView(scroll,LayoutParams(0,-2,1f))
         count=ui.label("",11f,color=ui.muted)
         if(expanded)tools.addView(count,LayoutParams(-2,-2).apply {rightMargin=ui.dp(12)})
         tools.addView(ui.button(if(rows)"격자 보기로 전환"else"목록 보기로 전환",if(rows)"격자"else"행 목록"){
@@ -93,10 +112,10 @@ class DocumentLibraryView(activity: Activity, private val onOpen: () -> Unit,
     }
     private fun applyFilter() {
         if(!::grid.isInitialized)return
-        shown=documents.filter { it.name.contains(query,true) && when(filter){"PDF"->it.name.endsWith(".pdf",true);"한글"->it.name.endsWith(".hwp",true)||it.name.endsWith(".hwpx",true)
-            "Word"->it.name.substringAfterLast('.').lowercase() in listOf("doc","docx")
-            "PPT"->it.name.substringAfterLast('.').lowercase() in listOf("ppt","pptx")
-            "Excel"->it.name.substringAfterLast('.').lowercase() in listOf("xls","xlsx","csv");else->true} }
+        val extensions=formats.getValue(filter)
+        shown=documents.filter {
+            it.name.contains(query,true) && (extensions.isEmpty() || it.name.substringAfterLast('.', "").lowercase() in extensions)
+        }
         filterButtons.forEach {it.isSelected=it.text.toString()==filter}
         count.text="${shown.size}개 문서"
         empty.text=if(documents.isEmpty())"최근에 연 문서가 없습니다\n\n+ 버튼을 눌러 문서를 열어 보세요" else "조건에 맞는 문서가 없습니다"

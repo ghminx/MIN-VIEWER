@@ -107,16 +107,16 @@
 - 더보기에서 Markdown과 원문 전환 및 본문 다크 모드 선택 가능함. 제목이 있으면 상단에 목차 버튼이 표시됨
 - 별 버튼으로 현재 화면의 글을 처리함. 본문을 길게 선택하면 요약·설명·번역 버튼이 표시됨
 - 외부 링크 이동과 이미지 다운로드, HTML 실행은 허용하지 않음. 체크박스는 읽기 전용임
-- 텍스트 뷰어 번들에 markdown-it 14.1.1과 highlight.js 11.11.1의 공통 언어 모음을 포함함. 라이선스는 더보기의 오픈소스 고지에 수록함
+- 텍스트 뷰어 번들에 markdown-it 14.1.1, KaTeX 0.16.47(MathML 출력), highlight.js 11.11.1의 공통 언어 모음을 포함함. 라이선스는 더보기의 오픈소스 고지에 수록함
 - 번들 재생성 및 Chrome 시험 명령은 저장소 루트 기준임
 
 ~~~powershell
-npm install --prefix .research/text --ignore-scripts markdown-it@14.1.1 highlight.js@11.11.1 esbuild@0.25.12 playwright-core@1.56.1
+npm install --prefix .research/text --ignore-scripts markdown-it@14.1.1 highlight.js@11.11.1 katex@0.16.47 esbuild@0.25.12 playwright-core@1.56.1
 node tools/build-text.cjs
 node tests/text-reader.mjs
 ~~~
 
-## 전체 기능 빌드 v1.1.4-full
+## 전체 기능 빌드 v1.1.4-full.2
 
 - assembleFull은 정식 패키지 org.minviewer.app과 release 설정을 사용함. AI·MD·TXT를 포함하고 시험 전용 Activity와 디버그 소스는 제외함
 - 기존 정식판과 동일한 키로 서명한 뒤 개인 휴대폰에 설치함. 버전 1.1.4(13)를 유지함. 기존 v1.1.4와 별도 태그로 배포함

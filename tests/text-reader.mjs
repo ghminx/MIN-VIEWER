@@ -55,6 +55,17 @@ try {
       assert.match(await page.evaluate(()=>visibleText().slice(0,50)),/SECTION132/)
     }
   }
+  const guide = ['[본문](#part-1)', '', '|항목|설명|','|---|---|',
+    '|형식|'+'긴 문장 '.repeat(60)+'|', '', '<a id="part-1"></a>', '',
+    '**분석(model)**은 $x_i$로 시작합니다.', '', '$$', 'r', '=', 'x^2', '$$',
+    '', '~~~', '$x$', '~~~', '본문 '.repeat(500)].join('\n')
+  await page.evaluate(s => {show(s,true,false);scrollTo(0,0)},guide)
+  assert.equal(await page.locator('math').count(),2)
+  assert.equal(await page.locator('strong').textContent(),'분석(model)')
+  assert.equal(await page.locator('pre code').textContent(),'$x$\n')
+  assert.ok(await page.locator('.table-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth))
+  await page.locator('[role=link]').click()
+  assert.ok(await page.evaluate(()=>scrollY>0))
   assert.deepEqual(errors,[])
   console.log('MD/TXT 렌더링, 보안, 목차, 복사, 화면 추출 통과')
 } finally { await browser.close() }

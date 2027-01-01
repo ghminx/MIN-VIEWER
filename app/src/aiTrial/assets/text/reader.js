@@ -1,5 +1,13 @@
 'use strict'
 const main = document.querySelector('main')
+function followLink(event) {
+  const link = event.target.closest('[data-target]')
+  if (link) document.getElementById(link.dataset.target)?.scrollIntoView()
+}
+main.addEventListener('click', followLink)
+main.addEventListener('keydown', event => {
+  if (event.key === 'Enter') followLink(event)
+})
 let source, headings = []
 function show(text, formatted, dark) {
   readingPoint = null
@@ -9,6 +17,12 @@ function show(text, formatted, dark) {
   if (!formatted) main.textContent = source
   else {
     main.innerHTML = markdown(source)
+    for (const table of main.querySelectorAll('table')) {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'table-scroll'
+      table.before(wrapper)
+      wrapper.append(table)
+    }
     for (const li of main.querySelectorAll('li')) {
       const node = li.querySelector(':scope > p')?.firstChild || li.firstChild
       if (node?.nodeType !== 3 || !/^\[[ xX]\]\s/.test(node.data)) continue
